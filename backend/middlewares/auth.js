@@ -9,7 +9,7 @@ export const verifyToken = (req, res, next) => {
     // 1️⃣ Lấy token từ header Authorization
     if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
       token = req.headers.authorization.split(" ")[1];
-    } 
+    }
     // 2️⃣ Nếu không có header, lấy từ cookie
     else if (req.cookies && req.cookies.token) {
       token = req.cookies.token;
@@ -26,7 +26,8 @@ export const verifyToken = (req, res, next) => {
     // 5️⃣ Gắn thông tin user vào req để controller dùng
     // ✅ Thêm luôn status nếu có trong payload
     req.user = {
-      id: decoded.id,
+      _id: decoded.id,
+      id: decoded.id, // Keep for backward compatibility
       role: decoded.role,
       status: decoded.status || "active", // mặc định active nếu JWT chưa có
     };

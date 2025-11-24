@@ -24,6 +24,7 @@ import RestaurantsPage from "./pages/common/RestaurantsPage"
 // Restaurant pages
 import RestaurantDashboard from "./pages/restaurant/RestaurantDashboard.jsx"
 import RestaurantRegisterPage from "./pages/restaurant/RestaurantRegisterPage.jsx"
+import ReviewManagementPage from "./pages/restaurant/ReviewManagementPage.jsx"
 
 // Admin pages
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx"
@@ -167,6 +168,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="restaurant">
                 <RestaurantDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/restaurant/reviews"
+            element={
+              <ProtectedRoute requiredRole="restaurant">
+                <ReviewManagementPage />
               </ProtectedRoute>
             }
           />

@@ -14,6 +14,7 @@ import paymentRouter from "./routes/payment.routes.js";
 import deliveryRouter from "./routes/delivery.routes.js";
 import droneRouter from "./routes/drone.routes.js";
 import locationRouter from "./routes/location.routes.js";
+import reviewRouter from "./routes/review.routes.js";
 import cors from "cors";
 
 import DroneMovementService from "./services/droneMovement.services.js";
@@ -60,6 +61,7 @@ app.use("/api/payment", paymentRouter);
 app.use("/api/delivery", deliveryRouter);
 app.use("/api/drone", droneRouter);
 app.use("/api/location", locationRouter);
+app.use("/api/review", reviewRouter);
 
 // ✅ Route kiểm tra server
 app.get("/api/health", (req, res) => {

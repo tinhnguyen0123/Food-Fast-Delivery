@@ -16,6 +16,7 @@ import {
   CreditCard,
   Check,
   Info,
+  Star,
 } from "lucide-react";
 import {
   MapContainer,
@@ -30,6 +31,7 @@ import "leaflet/dist/leaflet.css";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+import ReviewForm from "../../components/ReviewForm";
 
 // --- Leaflet Icon Setup ---
 delete L.Icon.Default.prototype._getIconUrl;
@@ -49,7 +51,7 @@ function FitBounds({ points }) {
     if (points?.length > 0) {
       try {
         map.fitBounds(points, { padding: [40, 40] });
-      } catch {}
+      } catch { }
     }
   }, [points, map]);
   return null;
@@ -79,6 +81,7 @@ export default function OrderDetailPage() {
   const [dronePos, setDronePos] = useState(null);
   const [routeCoords, setRouteCoords] = useState(null);
   const [hideTracking, setHideTracking] = useState(false);
+  const [userReviews, setUserReviews] = useState([]); // ✅ State lưu reviews của user
   const pollTimerRef = useRef(null);
 
   // Viewer role
@@ -121,6 +124,8 @@ export default function OrderDetailPage() {
             clearInterval(pollTimerRef.current);
             pollTimerRef.current = null;
           }
+          // ✅ Nếu đơn đã hoàn thành, tải thêm reviews của user
+          loadReviews();
         }
       } catch (e) {
         toast.error(e.message);
@@ -128,6 +133,22 @@ export default function OrderDetailPage() {
         setLoading(false);
       }
     };
+
+    const loadReviews = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await fetch(`${API_BASE}/api/review/order/${id}`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setUserReviews(data);
+        }
+      } catch (e) {
+        console.error("Lỗi tải reviews:", e);
+      }
+    };
+
     loadOrder();
   }, [id]);
 
@@ -255,8 +276,8 @@ export default function OrderDetailPage() {
     order.paymentMethod === "COD"
       ? "Thanh toán khi nhận hàng"
       : order.paymentMethod === "MOMO"
-      ? "Ví MoMo"
-      : order.paymentMethod || "Không rõ";
+        ? "Ví MoMo"
+        : order.paymentMethod || "Không rõ";
 
   // --- Status Stepper Config ---
   const allStatuses = [
@@ -307,10 +328,10 @@ export default function OrderDetailPage() {
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <h3 className="text-lg font-semibold text-gray-800 mb-6">Trạng thái đơn hàng</h3>
           {order.status === "cancelled" ? (
-             <div className="flex items-center justify-center gap-2 p-4 rounded-lg bg-red-50 text-red-700">
-                <XCircle className="w-6 h-6" />
-                <span className="font-semibold">Đơn hàng đã bị hủy</span>
-             </div>
+            <div className="flex items-center justify-center gap-2 p-4 rounded-lg bg-red-50 text-red-700">
+              <XCircle className="w-6 h-6" />
+              <span className="font-semibold">Đơn hàng đã bị hủy</span>
+            </div>
           ) : (
             <div className="flex justify-between items-start relative">
               {allStatuses.map((status, index) => {
@@ -320,32 +341,30 @@ export default function OrderDetailPage() {
                   <React.Fragment key={status.key}>
                     {/* Line connecting steps */}
                     {index > 0 && (
-                       <div className="flex-1 h-0.5 mt-[1.125rem] relative">
-                         <div className="absolute w-full h-full bg-gray-200"></div>
-                         <div
-                            className="absolute w-full h-full bg-blue-600 transition-all duration-500"
-                            style={{ width: isCompleted ? '100%' : (isActive ? '0%' : '0%') }}
-                         ></div>
-                       </div>
+                      <div className="flex-1 h-0.5 mt-[1.125rem] relative">
+                        <div className="absolute w-full h-full bg-gray-200"></div>
+                        <div
+                          className="absolute w-full h-full bg-blue-600 transition-all duration-500"
+                          style={{ width: isCompleted ? '100%' : (isActive ? '0%' : '0%') }}
+                        ></div>
+                      </div>
                     )}
 
                     {/* Step item */}
                     <div className="flex flex-col items-center w-20">
                       <div
-                        className={`w-9 h-9 rounded-full flex items-center justify-center border-2 transition-all ${
-                          isCompleted
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : isActive
+                        className={`w-9 h-9 rounded-full flex items-center justify-center border-2 transition-all ${isCompleted
+                          ? "bg-blue-600 border-blue-600 text-white"
+                          : isActive
                             ? "bg-blue-100 border-blue-600 text-blue-600"
                             : "bg-gray-100 border-gray-300 text-gray-400"
-                        }`}
+                          }`}
                       >
                         {isCompleted ? <Check className="w-5 h-5" /> : <status.icon className="w-5 h-5" />}
                       </div>
                       <p
-                        className={`text-xs text-center font-semibold mt-2 ${
-                          isActive ? "text-blue-600" : isCompleted ? "text-gray-900" : "text-gray-500"
-                        }`}
+                        className={`text-xs text-center font-semibold mt-2 ${isActive ? "text-blue-600" : isCompleted ? "text-gray-900" : "text-gray-500"
+                          }`}
                       >
                         {status.text}
                       </p>
@@ -542,6 +561,43 @@ export default function OrderDetailPage() {
               )}
           </div>
         </div>
+
+        {/* Review Section - Only for completed orders and customer role */}
+        {order?.status === "completed" && viewerRole === "customer" && (
+          <div className="mt-6">
+            <div className="bg-white rounded-lg shadow-md p-6">
+              <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <Star className="w-6 h-6 text-yellow-500" />
+                Đánh giá đơn hàng
+              </h3>
+              <p className="text-sm text-gray-600 mb-6">
+                Chia sẻ trải nghiệm của bạn về các món ăn trong đơn hàng này
+              </p>
+              <div className="space-y-6">
+                {order.items.map((item) => {
+                  const existingReview = userReviews.find((r) => {
+                    const reviewProductId = r.productId?._id || r.productId;
+                    const itemProductId = item.productId?._id || item.productId;
+                    return reviewProductId === itemProductId;
+                  });
+                  return (
+                    <ReviewForm
+                      key={item.productId._id || item.productId}
+                      orderId={order._id}
+                      productId={item.productId._id || item.productId}
+                      productName={item.productId?.name || item.name || "Món ăn"}
+                      existingReview={existingReview} // ✅ Truyền review đã có
+                      onSuccess={(newReview) => {
+                        toast.success("Cảm ơn bạn đã đánh giá!");
+                        setUserReviews((prev) => [...prev, newReview]); // ✅ Cập nhật state
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
